@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>اختبار نظم قواعد البيانات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0e14;
+    --bg2: #0d1420;
+    --trace: #35e0a1;
+    --trace-dim: #1c5b46;
+    --amber: #ffb454;
+    --red: #ff5c72;
+    --ink: #e8edf4;
+    --ink-dim: #7d8ba0;
+    --panel: #101720;
+    --panel-border: #1d2a38;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 10%, rgba(53,224,161,0.07), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(53,224,161,0.05), transparent 45%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'IBM Plex Sans Arabic', sans-serif;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    position:relative;
+    overflow-x:hidden;
+  }
+  /* circuit background lines */
+  .circuit-bg{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    opacity:0.5;
+    pointer-events:none;
+  }
+  .wrap{
+    position:relative;
+    z-index:1;
+    width:100%;
+    max-width:720px;
+  }
+  .chip-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:18px;
+    gap:16px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-family:'JetBrains Mono', monospace;
+    color:var(--trace);
+    font-size:13px;
+    letter-spacing:0.12em;
+  }
+  .brand .dot{
+    width:8px;height:8px;border-radius:50%;
+    background:var(--trace);
+    box-shadow:0 0 8px var(--trace), 0 0 16px var(--trace);
+    animation:pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{opacity:1; transform:scale(1);}
+    50%{opacity:0.4; transform:scale(0.7);}
+  }
+  .score-tag{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:var(--ink-dim);
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    padding:6px 12px;
+    border-radius:6px;
+  }
+  .score-tag b{color:var(--trace); font-weight:700;}
+
+  /* progress bus */
+  .bus-track{
+    position:relative;
+    height:6px;
+    background:var(--panel);
+    border-radius:4px;
+    margin-bottom:28px;
+    overflow:hidden;
+    border:1px solid var(--panel-border);
+  }
+  .bus-fill{
+    position:absolute; inset:0 auto 0 0;
+    width:0%;
+    background:linear-gradient(90deg, var(--trace-dim), var(--trace));
+    box-shadow:0 0 12px rgba(53,224,161,0.6);
+    transition:width .45s cubic-bezier(.4,0,.2,1);
+    border-radius:4px;
+  }
+
+  .card{
+    background:linear-gradient(180deg, var(--panel), var(--bg2));
+    border:1px solid var(--panel-border);
+    border-radius:14px;
+    padding:32px 28px;
+    box-shadow: 0 20px 60px -20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    top:0; right:0;
+    width:120px; height:120px;
+    background: radial-gradient(circle at top right, rgba(53,224,161,0.12), transparent 70%);
+    pointer-events:none;
+  }
+  .q-eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    color:var(--trace);
+    font-size:12px;
+    letter-spacing:0.15em;
+    margin-bottom:12px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .q-eyebrow::before{
+    content:"//";
+    color:var(--trace-dim);
+  }
+  .q-text{
+    font-size:19px;
+    line-height:1.7;
+    font-weight:600;
+    color:var(--ink);
+    margin-bottom:26px;
+    min-height:60px;
+  }
+  .options{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+  }
+  .opt{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    background:rgba(255,255,255,0.02);
+    border:1px solid var(--panel-border);
+    color:var(--ink);
+    font-family:'IBM Plex Sans Arabic', sans-serif;
+    font-size:15.5px;
+    line-height:1.6;
+    padding:14px 16px;
+    border-radius:10px;
+    cursor:pointer;
+    text-align:right;
+    transition: border-color .18s ease, background .18s ease, transform .12s ease;
+  }
+  .opt:hover:not(.locked){
+    border-color:var(--trace-dim);
+    background:rgba(53,224,161,0.05);
+    transform:translateY(-1px);
+  }
+  .opt .badge{
+    flex:none;
+    width:22px;height:22px;
+    border-radius:6px;
+    border:1px solid var(--panel-border);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--ink-dim);
+  }
+  .opt .mark{
+    flex:none;
+    width:20px;
+    text-align:center;
+    font-size:16px;
+    opacity:0;
+    transition:opacity .15s ease;
+  }
+  .opt.correct{
+    border-color:var(--trace);
+    background:rgba(53,224,161,0.1);
+    box-shadow:0 0 0 1px var(--trace) inset;
+  }
+  .opt.correct .mark{ opacity:1; color:var(--trace); }
+  .opt.wrong{
+    border-color:var(--red);
+    background:rgba(255,92,114,0.08);
+    box-shadow:0 0 0 1px var(--red) inset;
+  }
+  .opt.wrong .mark{ opacity:1; color:var(--red); }
+  .opt.locked{ cursor:default; }
+  .opt.dim{ opacity:0.45; }
+
+  .footer-row{
+    margin-top:22px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    min-height:24px;
+  }
+  .feedback{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+  }
+  .feedback.good{ color:var(--trace); }
+  .feedback.bad{ color:var(--red); }
+  .next-hint{
+    font-size:12px;
+    color:var(--ink-dim);
+    font-family:'JetBrains Mono', monospace;
+  }
+
+  /* results screen */
+  .result{
+    text-align:center;
+    padding:20px 4px;
+  }
+  .result .big{
+    font-family:'JetBrains Mono', monospace;
+    font-size:56px;
+    font-weight:700;
+    color:var(--trace);
+    text-shadow:0 0 24px rgba(53,224,161,0.5);
+    margin:6px 0 4px;
+  }
+  .result .sub{ color:var(--ink-dim); font-size:14px; margin-bottom:26px; }
+  .bar-chart{
+    display:flex; gap:6px; align-items:flex-end; height:70px; margin:0 auto 26px; justify-content:center;
+  }
+  .bar-chart .bar{
+    width:6px; border-radius:3px 3px 0 0;
+    background:var(--trace-dim);
+  }
+  .bar-chart .bar.hit{ background:var(--trace); box-shadow:0 0 8px rgba(53,224,161,0.6);}
+  .bar-chart .bar.miss{ background: rgba(255,92,114,0.55); }
+  .restart-btn{
+    font-family:'JetBrains Mono', monospace;
+    background:var(--trace);
+    color:#06120d;
+    border:none;
+    padding:12px 28px;
+    border-radius:8px;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    letter-spacing:0.03em;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .restart-btn:hover{ transform:translateY(-2px); box-shadow:0 8px 24px -8px rgba(53,224,161,0.6);}
+
+  @media (max-width:480px){
+    .card{padding:22px 18px;}
+    .q-text{font-size:17px;}
+    .result .big{font-size:44px;}
+  }
+</style>
+</head>
+<body>
+
+<canvas class="circuit-bg" id="circuitBg"></canvas>
+
+<div class="wrap">
+  <div class="chip-header">
+    <div class="brand"><span class="dot"></span>DB.SYSTEMS // QUIZ</div>
+    <div class="score-tag" id="scoreTag">النقاط: <b>0</b> / 50</div>
+  </div>
+
+  <div class="bus-track"><div class="bus-fill" id="busFill"></div></div>
+
+  <div class="card" id="card">
+    <div id="quizArea">
+      <div class="q-eyebrow" id="qEyebrow">Q01 / 50</div>
+      <div class="q-text" id="qText">...</div>
+      <div class="options" id="optionsArea"></div>
+      <div class="footer-row">
+        <div class="feedback" id="feedback"></div>
+        <div class="next-hint" id="nextHint"></div>
+      </div>
+    </div>
+
+    <div id="resultArea" class="result" style="display:none;">
+      <div class="q-eyebrow" style="justify-content:center;">RESULT.LOG</div>
+      <div class="big" id="finalScore">0 / 50</div>
+      <div class="sub" id="finalPct">0% إجابات صحيحة</div>
+      <div class="bar-chart" id="barChart"></div>
+      <button class="restart-btn" id="restartBtn">إعادة الاختبار من البداية ↻</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ RAW QUESTION DATA ============ */
+const RAW = `Q1: ما المشكلة الناتجة عن تكرار نفس المعلومات في ملفات متعددة بنظام الملفات القديم:
+| تزايد استقلالية البيانات | تراجع تكلفة الوصول || عدم اتساق البيانات | استيفاء معايير السلامة
+Q2: أي من الخصائص التالية تعبر عن تعريف قاعدة البيانات (DB):
+| برنامج لإدارة البيانات الضخمة | واجهة بين برامج التطبيق والمستخدم || مجموعة بيانات مترابطة منطقياً ومجمعة | نظام يخزن النصوص والأرقام فقط
+Q3: في نظام الملفات، أي تعديل في بنية الملف يتطلب تعديلاً في كل البرامج المتعاملة معه، وهذا يسمى:
+| عزل البيانات || الترابط القوي بين التطبيقات والملفات | غياب التزامن | عدم اتساق البيانات
+Q4: نظام إدارة قواعد البيانات (DBMS) يُعرف بأنه:
+| مجموعة الجداول المرتبطة مفتاحياً | البيانات المخزنة في لحظة محددة || برنامج لتخزين وإدارة واسترجاع البيانات | الرابط بين فكرة المشروع والقاعدة الفعلية
+Q5: يُطلق مصطلح "نظام قاعدة البيانات" (Data Base System) على دمج:
+| البيانات مع البرمجيات التطبيقية | المستخدم مع نظام الإدارة || نظام إدارة قواعد البيانات مع قاعدة البيانات | الجداول مع المفاتيح المرجعية
+Q6: عندما نقول أن DBMS يوفر وصولاً فعالاً، فهذا يعني بالضرورة:
+| إتاحة الوصول لجميع المستخدمين دون قيود || عدم البحث في كامل القاعدة للإجابة على استعلام | تخزين البيانات لفترة طويلة بعد انتهاء البرنامج | منع تكرار البيانات بين الجداول المترابطة
+Q7: الخاصية التي تضمن بقاء البيانات محفوظة لفترة طويلة بعد إغلاق البرنامج هي:
+|| التخزين الدائم | التحكم في التزامن | استقلالية البيانات المادية | الموثوقية ضد الأعطال
+Q8: ما الفائدة المباشرة من وجود "قاعدة بيانات مركزية" وتحكم مركزي من قبل المدير:
+|| تجنب تكرار البيانات غير الضروري | زيادة وقت تطوير التطبيقات | تقليل مستويات التجريد | تحويل البيانات من نموذج NoSQL إلى علائقي
+Q9: استقلالية البيانات في نظام قواعد البيانات تعني أن:
+| البيانات مخزنة في مكان واحد فقط | لا يمكن الوصول للبيانات إلا عبر SQL || التغيير في تمثيل البيانات لا يتطلب تعديل التطبيقات | دقة وصحة البيانات في القاعدة مضمونة دائماً
+Q10: لا يمكن إنشاء حساب مصرفي لمستخدم دون معرفة اسمه الكامل، هذا مثال على:
+| التكامل المرجعي || تكامل وحدات البيانات | شروط معرفة من قبل المستخدم | استقلالية البيانات المنطقية
+Q11: منع إجراء عمليات مصرفية على حساب ما قبل إنشاء هذا الحساب يندرج تحت:
+| تكامل وحدات البيانات | شروط السلامة التكاملية || التكامل المرجعي | التحكم في التزامن
+Q12: أي مما يلي يعتبر مثالاً على شروط سلامة "معرفة من قبل المستخدم":
+| الرصيد لا يمكن أن يكون فارغاً | معرفة اسم المستخدم قبل العملية || الرصيد أكبر من قيمة محددة | الربط بين رقم الحساب واسم العميل
+Q13: تصنف قواعد البيانات التي تخزن (رسائل البريد، التغريدات، المستندات) بأنها:
+| قواعد بيانات مكانية || قواعد بيانات NoSQL | نماذج هرمية | قواعد بيانات الوسائط المتعددة
+Q14: أنظمة إدارة قواعد البيانات التي تدير البيانات الحيوية من الساعات الذكية تسمى:
+| GIS | Multimedia || Sensor DBMS | Big Data
+Q15: في أي بنية يكون تطبيق المستخدم وقاعدة البيانات على نفس الجهاز:
+|| بنية الطبقة الواحدة | بنية الطبقتين | بنية الثلاث طبقات | بنية الويب الأكثر شيوعاً
+Q16: ما هي الميزة الأساسية لبنية "الثلاث طبقات" (Three-tier architecture):
+| البساطة في التنفيذ | تخزين البيانات على جهاز المستخدم || توفير أمان وكفاءة أعلى | الربط المباشر بين المستخدم والمخدم
+Q17: في الجداول العلائقية، يطلق على "الصفوف" اسم:
+| Attributes | Fields || سجلات (Records) | مفاتيح مرجعية
+Q18: البيانات الموجودة في قاعدة البيانات في لحظة زمنية محددة تسمى:
+| مخطط قاعدة البيانات | دلالات البيانات || حالة قاعدة البيانات (Instance) | نموذج البيانات المنطقي
+Q19: العمود الذي لا تتكرر قيمه أبداً ويميز كل سجل في الجدول يسمى:
+| Foreign key || Primary key | Attribute key | Field key
+Q20: لإنشاء علاقة بين جدولين، نقوم بإضافة Primary key لأحد الجدولين في الجدول الآخر ويسمى حينها:
+|| Foreign key | Secondary key | Candidate key | Unique key
+Q21: أي من الجمل التالية صحيحة فيما يخص المفاتيح في الجداول:
+| يحوي الجدول مفتاحاً رئيسياً واحداً فقط | يحوي الجدول أكثر من مفتاح أجنبي | المفاتيح هي وسيلة الربط بين الجداول || جميع ما سبق صحيح
+Q22: "مجموعة من الأدوات المفاهيمية لوصف البيانات وعلاقاتها وقيود الاتساق" هو تعريف:
+| نظام إدارة قواعد البيانات || نموذج البيانات (Data Model) | لغة الاستعلام الهيكلية | معمارية الطبقات الثلاث
+Q23: رتب مراحل نمذجة البيانات من الأعلى إلى الأدنى:
+|| مفاهيمي، منطقي، مادي | مادي، منطقي، مفاهيمي | منطقي، مادي، مفاهيمي | مفاهيمي، مادي، منطقي
+Q24: أي النماذج يعتبر أداة تواصل بين "مهندس المعلومات" و "المستخدم النهائي":
+| النموذج المادي | النموذج المنطقي || النموذج المفاهيمي | نموذج NoSQL
+Q25: النموذج المنطقي هو تحويل للنموذج المفاهيمي إلى بيئة تنفيذ محددة، ويمكن أن يكون:
+| علائقياً أو هرمياً | كائني التوجه | علائقياً موسعاً || جميع ما سبق صحيح
+Q26: المستوى الذي يصف بدقة كيفية بناء وتخزين البيانات في قواعد بيانات مثل MySQL هو:
+| المستوى المنطقي || المستوى المادي | مستوى العرض | المستوى الخارجي
+Q27: الهدف الأساسي من "الطبقة الخارجية" (View level) في مستويات التجريد هو:
+| وصف كيفية تخزين البيانات فعلياً || التحكم في الوصول وفرض الأمان | تعريف الجداول والعلاقات بينها | ربط فكرة المشروع بالقاعدة الفعلية
+Q28: يُشار إلى عدم حاجة مستخدم المستوى المنطقي لمعرفة تعقيدات الطبقة الداخلية بمصطلح:
+| استقلالية البيانات المنطقية || استقلالية البيانات المادية | تكامل وحدات البيانات | عزل البيانات
+Q29: من هو الشخص المسؤول عن تنفيذ قاعدة البيانات ومراقبتها بشكل مباشر:
+| مهندس المعلومات | مصمم قواعد البيانات || مدير قواعد البيانات (DBA) | مطور التطبيقات
+Q30: أي من الأوامر التالية يندرج تحت لغة تعريف البيانات (DDL):
+| Insert || Create | Update | Select
+Q31: تستخدم لغة معالجة البيانات (DML) من أجل:
+|| تعديل البيانات وإدراجها وحذفها | تعريف النماذج الخارجية والمنطقية | التحكم في أمان قاعدة البيانات | جلب البيانات من القاعدة فقط
+Q32: الأمر المسؤل عن جلب البيانات ضمن لغة DQL هو:
+| Alter | Commit || Select | Delete
+Q33: في خصائص ACID، تعني "الذرية" (Atomicity) أن المعاملة:
+| تنقل القاعدة من حالة متسقة لأخرى | يكون تأثيرها مماثلاً للتنفيذ المنفصل || تنفذ بالكامل أو لا تنفذ بالكامل | تجعل التغييرات دائمة في كل الظروف
+Q34: خاصية (Consistency) ضمن ACID تضمن:
+|| انتقال قاعدة البيانات من حالة متسقة إلى أخرى | تنفيذ نصف المعاملة عند العطل | عزل تأثير المعاملات المتزامنة | استدامة البيانات ضد الأعطال
+Q35: ضمان أن تأثير المعاملات المتزامنة مماثل لتأثير تنفيذها بشكل منفصل يسمى:
+| Durability | Consistency || Isolation | Atomicity
+Q36: في مثال المشفى، علاقة (مريض - غرفة) هي من نوع:
+| One to one || One to many | Many to many | Many to one
+Q37: في مثال المشفى، ما نوع العلاقة بين (المريض - الدواء):
+| One to many | One to one || Many to many | لا يوجد علاقة مباشرة
+Q38: أي مما يلي يعتبر من مكونات لغات التحكم (TCL & DCL):
+| Create | Delete || Grant | Select
+Q39: أي الأوامر التالية يستخدمه مدير القاعدة للتعبير عن النماذج الخارجية والمنطقية:
+| SQL | DML || DDL | DQL
+Q40: تعتبر ملفات (ألعاب ثلاثية الأبعاد) من اختصاص أنظمة إدارة:
+| التطبيقات المكانية || الوسائط المتعددة | البيانات الضخمة | Sensor DBMS
+Q41: أي من مستخدمي قواعد البيانات يتفاعل بشكل وثيق مع المستخدم النهائي لتصميم النموذج المفاهيمي:
+|| مهندس المعلومات | مطور التطبيقات | مدير قواعد البيانات | مصمم قواعد البيانات
+Q42: في قواعد البيانات العلائقية، يمثل "الحقل" (Field) في الجدول:
+| السجل بالكامل | العلاقة بين جدولين || العمود وخصائصه | البيانات في لحظة محددة
+Q43: لغة SQL مقسمة إلى عدة لغات فرعية، أي منها يستخدم لتعديل البيانات:
+| DDL || DML | DQL | TCL`;
+
+/* ============ PARSER ============
+   Each line: "Q<n>: <question text>:<options...>"
+   Options string starts with "|" and each option is prefixed by "|".
+   A DOUBLE pipe "||" means: the option that immediately follows it is the correct answer.
+*/
+function parseQuestions(raw){
+  // يدمج أي سطر خيارات يبدأ بـ "|" مع سطر السؤال الذي يسبقه مباشرة
+  const merged = raw.replace(/\n\s*(?=\|)/g, '');
+  const lines = merged.split("\n").map(l => l.trim()).filter(Boolean);
+  const questions = [];
+  lines.forEach(line => {
+    const m = line.match(/^Q(\d+):\s*/);
+    if(!m) return;
+    let rest = line.slice(m[0].length);
+    const splitIdx = rest.indexOf(":|");
+    if(splitIdx === -1) return;
+    const questionText = rest.slice(0, splitIdx).trim();
+    const optionsStr = rest.slice(splitIdx + 1); // starts with "|"
+    const tokens = optionsStr.split("|");
+    tokens.shift(); // remove leading empty (from initial "|")
+    const options = [];
+    let correctIndex = -1;
+    let pendingCorrect = false;
+    tokens.forEach(tok => {
+      if(tok === ""){
+        pendingCorrect = true;
+        return;
+      }
+      if(pendingCorrect){
+        correctIndex = options.length;
+        pendingCorrect = false;
+      }
+      options.push(tok.trim());
+    });
+    questions.push({ q: questionText, options, correctIndex: correctIndex === -1 ? 0 : correctIndex });
+  });
+  return questions;
+}
+
+const QUESTIONS = parseQuestions(RAW);
+
+/* ============ STATE ============ */
+let current = 0;
+let score = 0;
+let locked = false;
+const answers = new Array(QUESTIONS.length).fill(null); // true/false per question
+
+/* ============ DOM ============ */
+const qEyebrow = document.getElementById('qEyebrow');
+const qText = document.getElementById('qText');
+const optionsArea = document.getElementById('optionsArea');
+const feedback = document.getElementById('feedback');
+const nextHint = document.getElementById('nextHint');
+const busFill = document.getElementById('busFill');
+const scoreTag = document.getElementById('scoreTag');
+const quizArea = document.getElementById('quizArea');
+const resultArea = document.getElementById('resultArea');
+const finalScore = document.getElementById('finalScore');
+const finalPct = document.getElementById('finalPct');
+const barChart = document.getElementById('barChart');
+const restartBtn = document.getElementById('restartBtn');
+
+const letters = ['أ','ب','ج','د','ه‍','و','ز','ح'];
+
+function renderQuestion(){
+  locked = false;
+  feedback.textContent = '';
+  feedback.className = 'feedback';
+  nextHint.textContent = '';
+  const item = QUESTIONS[current];
+  qEyebrow.textContent = `Q${String(current+1).padStart(2,'0')} / ${QUESTIONS.length}`;
+  qText.textContent = item.q;
+  optionsArea.innerHTML = '';
+  item.options.forEach((opt, idx) => {
+    const btn = document.createElement('div');
+    btn.className = 'opt';
+    btn.innerHTML = `<span>${opt}</span><span class="mark"></span><span class="badge">${letters[idx] || (idx+1)}</span>`;
+    btn.addEventListener('click', () => handleAnswer(idx, btn));
+    optionsArea.appendChild(btn);
+  });
+  busFill.style.width = `${(current / QUESTIONS.length) * 100}%`;
+}
+
+function handleAnswer(idx, btnEl){
+  if(locked) return;
+  locked = true;
+  const item = QUESTIONS[current];
+  const isCorrect = idx === item.correctIndex;
+  answers[current] = isCorrect;
+  if(isCorrect) score++;
+
+  const optEls = optionsArea.querySelectorAll('.opt');
+  optEls.forEach((el, i) => {
+    el.classList.add('locked');
+    if(i === item.correctIndex){
+      el.classList.add('correct');
+      el.querySelector('.mark').textContent = '✓';
+    }
+    if(i === idx && !isCorrect){
+      el.classList.add('wrong');
+      el.querySelector('.mark').textContent = '✗';
+    }
+    if(i !== idx && i !== item.correctIndex){
+      el.classList.add('dim');
+    }
+  });
+
+  feedback.textContent = isCorrect ? '✓ إجابة صحيحة' : '✗ إجابة خاطئة';
+  feedback.className = 'feedback ' + (isCorrect ? 'good' : 'bad');
+  scoreTag.innerHTML = `النقاط: <b>${score}</b> / ${QUESTIONS.length}`;
+  nextHint.textContent = 'جارِ الانتقال...';
+
+  setTimeout(() => {
+    current++;
+    if(current >= QUESTIONS.length){
+      showResults();
+    } else {
+      renderQuestion();
+    }
+  }, 950);
+}
+
+function showResults(){
+  busFill.style.width = '100%';
+  quizArea.style.display = 'none';
+  resultArea.style.display = 'block';
+  finalScore.textContent = `${score} / ${QUESTIONS.length}`;
+  const pct = Math.round((score / QUESTIONS.length) * 100);
+  finalPct.textContent = `${pct}% إجابات صحيحة`;
+  barChart.innerHTML = '';
+  answers.forEach(a => {
+    const bar = document.createElement('div');
+    const h = 20 + Math.round(Math.random()*40);
+    bar.className = 'bar ' + (a ? 'hit' : 'miss');
+    bar.style.height = (a ? 40 + Math.round(Math.random()*30) : 14 + Math.round(Math.random()*14)) + 'px';
+    barChart.appendChild(bar);
+  });
+}
+
+restartBtn.addEventListener('click', () => {
+  current = 0; score = 0; locked = false;
+  answers.fill(null);
+  scoreTag.innerHTML = `النقاط: <b>0</b> / ${QUESTIONS.length}`;
+  resultArea.style.display = 'none';
+  quizArea.style.display = 'block';
+  renderQuestion();
+});
+
+/* ============ ambient circuit background ============ */
+(function circuitBg(){
+  const canvas = document.getElementById('circuitBg');
+  const ctx = canvas.getContext('2d');
+  let w, h;
+  function resize(){
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const nodes = [];
+  const cols = 8, rows = 6;
+  for(let i=0;i<cols;i++){
+    for(let j=0;j<rows;j++){
+      nodes.push({
+        x: (i/(cols-1)) * w,
+        y: (j/(rows-1)) * h,
+        phase: Math.random()*Math.PI*2
+      });
+    }
+  }
+
+  function draw(t){
+    ctx.clearRect(0,0,w,h);
+    ctx.strokeStyle = 'rgba(53,224,161,0.06)';
+    ctx.lineWidth = 1;
+    for(let i=0;i<cols;i++){
+      ctx.beginPath();
+      ctx.moveTo((i/(cols-1))*w, 0);
+      ctx.lineTo((i/(cols-1))*w, h);
+      ctx.stroke();
+    }
+    for(let j=0;j<rows;j++){
+      ctx.beginPath();
+      ctx.moveTo(0, (j/(rows-1))*h);
+      ctx.lineTo(w, (j/(rows-1))*h);
+      ctx.stroke();
+    }
+    nodes.forEach(n => {
+      const glow = (Math.sin(t/1200 + n.phase) + 1) / 2;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 1.5 + glow*1.5, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(53,224,161,${0.08 + glow*0.18})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+
+/* ============ INIT ============ */
+scoreTag.innerHTML = `النقاط: <b>0</b> / ${QUESTIONS.length}`;
+renderQuestion();
+</script>
+</body>
+</html>
